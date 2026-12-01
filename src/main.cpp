@@ -75,6 +75,19 @@ int main(int argc, char *argv[])
     rtConfig.enableMipMapping = settings.value("Feature/mipmapping").toBool();
     rtConfig.mipDebugColors = settings.value("Feature/mip-debug-colors").toBool();
     rtConfig.enableRayDifferentials = settings.value("Feature/ray-differentials").toBool();
+    rtConfig.enableEnvironmentBackground = settings.value("Feature/environment-background").toBool();
+    rtConfig.enableEnvironmentDiffuse = settings.value("Feature/environment-diffuse").toBool();
+    rtConfig.enableToneMapping = settings.value("Feature/hdr-tone-mapping").toBool();
+    rtConfig.exposure = settings.value("Settings/hdr-exposure", 1.0).toFloat();
+
+    EnvironmentMapConfig environmentConfig;
+    if (settings.value("Feature/environment-mapping").toBool()) {
+        environmentConfig.filename = settings.value("Settings/environment-hdr-path").toString().toStdString();
+        environmentConfig.rotationDegrees = settings.value("Settings/environment-rotation", 0.0).toFloat();
+        environmentConfig.intensity = settings.value("Settings/environment-intensity", 1.0).toFloat();
+        environmentConfig.irradianceWidth = settings.value("Settings/irradiance-width", 32).toInt();
+        environmentConfig.irradianceHeight = settings.value("Settings/irradiance-height", 16).toInt();
+    }
 
     if (rtConfig.textureFilterType == TextureFilterType::Trilinear && !rtConfig.enableMipMapping) {
         std::cerr << "Error: Trilinear filtering requires mip-mapping." << std::endl;
@@ -84,7 +97,9 @@ int main(int argc, char *argv[])
 
     RayTracer raytracer{ rtConfig };
 
-    RayTraceScene rtScene{ width, height, metaData, rtConfig.enableAcceleration, rtConfig.enableTextureMap, rtConfig.enableMipMapping };
+    RayTraceScene rtScene{ width, height, metaData, rtConfig.enableAcceleration,
+                           rtConfig.enableTextureMap, rtConfig.enableMipMapping,
+                           environmentConfig };
 
     // Note that we're passing `data` as a pointer (to its first element)
     // Recall from Lab 1 that you can access its elements like this: `data[i]`

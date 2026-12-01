@@ -1,0 +1,28 @@
+{
+  "name": "environment_test",
+  "globalData": {
+    "ambientCoeff": 0.0,
+    "diffuseCoeff": 1.0,
+    "specularCoeff": 0.0,
+    "transparentCoeff": 0.0
+  },
+  "cameraData": {
+    "position": [0.0, 0.0, 4.0],
+    "up": [0.0, 1.0, 0.0],
+    "heightAngle": 35.0,
+    "focus": [0.0, 0.0, 0.0]
+  },
+  "groups": [
+    {
+      "primitives": [
+        {
+          "type": "sphere",
+          "ambient": [0.0, 0.0, 0.0],
+          "diffuse": [0.8, 0.8, 0.8],
+          "specular": [0.0, 0.0, 0.0],
+          "shininess": 1.0
+        }
+      ]
+    }
+  ]
+}

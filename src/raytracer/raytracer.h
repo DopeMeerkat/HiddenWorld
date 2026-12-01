@@ -40,6 +40,10 @@ public:
         bool enableMipMapping    = false;
         bool mipDebugColors      = false;
         bool enableRayDifferentials = false;
+        bool enableEnvironmentBackground = false;
+        bool enableEnvironmentDiffuse = false;
+        bool enableToneMapping = false;
+        float exposure = 1.f;
     };
 
 public:
@@ -62,4 +66,3 @@ private:
     // depth = number of reflection bounces so far (0 for the camera's own ray).
     glm::vec3 traceRay(const RayTraceScene &scene, const Ray &ray, int depth, Footprint footprint) const;
 };
-
