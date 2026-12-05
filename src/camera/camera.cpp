@@ -29,7 +29,29 @@ Camera::Camera(const SceneCameraData &data, float aspectRatio)
     m_inverseViewMatrix = glm::inverse(m_viewMatrix);
 }
 
+Camera::Camera(const SceneCameraData &data, float aspectRatio, const CameraOverride &overrideData)
+    : Camera(data, aspectRatio) {
+    if (overrideData.enabled) {
+        m_calibrated = true;
+        m_override = overrideData;
+        m_viewMatrix = glm::inverse(m_override.cameraToWorld);
+        m_inverseViewMatrix = m_override.cameraToWorld;
+        m_position = glm::vec3(m_override.cameraToWorld[3]);
+    }
+}
+
 Ray Camera::generateRay(float u, float v) const {
+    if (m_calibrated) {
+        const float pixelX = u * m_override.width;
+        const float pixelY = v * m_override.height;
+        const float x = (pixelX - m_override.cx) / m_override.fx;
+        const float y = (m_override.cy - pixelY) / m_override.fy;
+        const glm::vec3 directionCamera = glm::normalize(glm::vec3(x, y, -1.f));
+        const glm::vec3 directionWorld = glm::vec3(
+            m_override.cameraToWorld * glm::vec4(directionCamera, 0.f));
+        return Ray{m_position, directionWorld};
+    }
+
     const float k = 1.f; // view plane depth
 
     float x = u - 0.5f;
@@ -76,12 +98,18 @@ float Camera::getAperture() const {
 }
 
 glm::vec3 Camera::directionPerU() const {
+    if (m_calibrated) {
+        return generateRay(1.f, 0.5f).direction - generateRay(0.f, 0.5f).direction;
+    }
     float viewHeight = 2.f * std::tan(m_heightAngle / 2.f); // k = 1, like in generateRay
     float viewWidth = viewHeight * m_aspectRatio;
     return glm::vec3(m_inverseViewMatrix * glm::vec4(viewWidth, 0.f, 0.f, 0.f)); // w = 0: a direction
 }
 
 glm::vec3 Camera::directionPerV() const {
+    if (m_calibrated) {
+        return generateRay(0.5f, 1.f).direction - generateRay(0.5f, 0.f).direction;
+    }
     float viewHeight = 2.f * std::tan(m_heightAngle / 2.f);
     return glm::vec3(m_inverseViewMatrix * glm::vec4(0.f, -viewHeight, 0.f, 0.f)); // v grows downward
 }

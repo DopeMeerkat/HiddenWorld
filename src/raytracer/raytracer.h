@@ -4,6 +4,7 @@
 #include "utils/ini_utils.h"
 #include "utils/rgba.h"
 #include "raytracer/ray.h"
+#include <cstdint>
 
 #define RAY_TRACE_MAX_DEPTH 4
 #define RAY_TRACE_DEFAULT_SPP 64
@@ -44,6 +45,7 @@ public:
         bool enableEnvironmentDiffuse = false;
         bool enableToneMapping = false;
         float exposure = 1.f;
+        bool arForeground = false;
     };
 
 public:
@@ -53,14 +55,15 @@ public:
     // The ray-tracer will render the scene and fill imageData in-place.
     // @param imageData The pointer to the imageData to be filled.
     // @param scene The scene to be rendered.
-    void render(RGBA *imageData, const RayTraceScene &scene);
+    void render(RGBA *imageData, const RayTraceScene &scene, std::uint8_t *mask = nullptr);
 
 
 private:
     const Config m_config;
 
     // Renders the rows [rowBegin, rowEnd) of the image.
-    void renderRows(RGBA *imageData, const RayTraceScene &scene, int rowBegin, int rowEnd) const;
+    void renderRows(RGBA *imageData, const RayTraceScene &scene, int rowBegin, int rowEnd,
+                    std::uint8_t *mask) const;
 
     // the color seen along a ray, recursive for reflections
     // depth = number of reflection bounces so far (0 for the camera's own ray).

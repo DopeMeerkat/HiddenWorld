@@ -46,7 +46,8 @@ public:
     RayTraceScene(int width, int height, const RenderData &metaData,
                   bool useAcceleration = false, bool loadTextures = false,
                   bool buildMipmaps = false,
-                  const EnvironmentMapConfig &environmentConfig = {});
+                  const EnvironmentMapConfig &environmentConfig = {},
+                  const CameraOverride &cameraOverride = {});
 
     // The getter of the width of the scene
     const int& width() const;
@@ -90,4 +91,3 @@ private:
     BVH m_bvh;
     std::unique_ptr<EnvironmentMap> m_environment;
 };
-

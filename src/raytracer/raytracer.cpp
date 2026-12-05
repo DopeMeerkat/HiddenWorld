@@ -347,11 +347,11 @@ RayTracer::RayTracer(Config config) :
     m_config(config)
 {}
 
-void RayTracer::render(RGBA *imageData, const RayTraceScene &scene) {
+void RayTracer::render(RGBA *imageData, const RayTraceScene &scene, std::uint8_t *mask) {
     const int height = scene.height();
 
     if (!m_config.enableParallelism) {
-        renderRows(imageData, scene, 0, height); // single-threaded
+        renderRows(imageData, scene, 0, height, mask); // single-threaded
         return;
     }
 
@@ -365,7 +365,7 @@ void RayTracer::render(RGBA *imageData, const RayTraceScene &scene) {
         int rowEnd = std::min(height, rowBegin + rowsPerThread);
         if (rowBegin >= rowEnd) break; // fewer rows than threads
 
-        threads.emplace_back(&RayTracer::renderRows, this, imageData, std::cref(scene), rowBegin, rowEnd);
+        threads.emplace_back(&RayTracer::renderRows, this, imageData, std::cref(scene), rowBegin, rowEnd, mask);
     }
 
     for (std::thread &thread : threads) {
@@ -456,7 +456,8 @@ glm::vec3 RayTracer::traceRay(const RayTraceScene &scene, const Ray &ray, int de
 // Renders the rows [rowBegin, rowEnd) of the image.
 // Each call writes only to its own rows and only reads the scene, so threads
 // working on different bands never touch the same memory.
-void RayTracer::renderRows(RGBA *imageData, const RayTraceScene &scene, int rowBegin, int rowEnd) const {
+void RayTracer::renderRows(RGBA *imageData, const RayTraceScene &scene, int rowBegin, int rowEnd,
+                           std::uint8_t *mask) const {
     const Camera &camera = scene.getCamera();
     const int width = scene.width();
     const int height = scene.height();
@@ -494,6 +495,13 @@ void RayTracer::renderRows(RGBA *imageData, const RayTraceScene &scene, int rowB
                     Ray ray = camera.generateRay(u, v);
                     const glm::vec3 sample = traceRay(scene, ray, 0, eyeFootprint);
                     sum += hdrPipeline ? sample : glm::clamp(sample, 0.f, 1.f);
+                    if (mask) {
+                        SurfaceHit visibilityHit;
+                        if (scene.intersect(ray, visibilityHit)) {
+                            mask[j * width + i] = static_cast<std::uint8_t>(
+                                std::min(255, static_cast<int>(mask[j * width + i]) + 255 / (side * side)));
+                        }
+                    }
                 }
             }
             const glm::vec3 average = sum * invCount;

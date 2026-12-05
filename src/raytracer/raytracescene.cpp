@@ -25,12 +25,13 @@ AABB computeWorldBounds(const glm::mat4 &ctm) {
 
 RayTraceScene::RayTraceScene(int width, int height, const RenderData &metaData,
                              bool useAcceleration, bool loadTextures, bool buildMipmaps,
-                             const EnvironmentMapConfig &environmentConfig)
+                             const EnvironmentMapConfig &environmentConfig,
+                             const CameraOverride &cameraOverride)
     : m_width(width),
     m_height(height),
     m_globalData(metaData.globalData),
     m_lights(metaData.lights),
-    m_camera(metaData.cameraData, static_cast<float>(width) / height),
+    m_camera(metaData.cameraData, static_cast<float>(width) / height, cameraOverride),
     m_useAcceleration(useAcceleration)
 {
     if (!environmentConfig.filename.empty()) {

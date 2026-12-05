@@ -1,0 +1,82 @@
+{
+  "name": "ar_cube",
+  "globalData": {
+    "ambientCoeff": 0.0,
+    "diffuseCoeff": 0.8,
+    "specularCoeff": 0.2,
+    "transparentCoeff": 0.0
+  },
+  "cameraData": {
+    "position": [
+      0.0,
+      0.0,
+      4.0
+    ],
+    "up": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "heightAngle": 45.0,
+    "focus": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "groups": [
+    {
+      "translate": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotate": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "groups": [
+        {
+          "primitives": [
+            {
+              "type": "cube",
+              "ambient": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "diffuse": [
+                0.15,
+                0.35,
+                0.9
+              ],
+              "specular": [
+                0.9,
+                0.9,
+                0.9
+              ],
+              "shininess": 40.0
+            }
+          ],
+          "translate": [
+            0.0,
+            0.04,
+            0.0
+          ],
+          "scale": [
+            0.08,
+            0.08,
+            0.08
+          ]
+        }
+      ]
+    }
+  ]
+}
