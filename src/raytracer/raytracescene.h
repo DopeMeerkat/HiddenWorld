@@ -21,6 +21,8 @@ struct SceneShape {
     AABB worldBounds; // box around the shape in WORLD space, used by the BVH
     std::shared_ptr<Image> texture; // the diffuse texture image or null if this shape has none
     std::shared_ptr<MipPyramid> mipmaps; // all mip levels of the texture, or null if mipmapping is off
+    std::shared_ptr<Image> normalMap;
+    std::shared_ptr<MipPyramid> normalMipmaps;
 };
 
 // Closest hit of a world-space ray
@@ -42,7 +44,7 @@ struct SurfaceHit {
 class RayTraceScene
 {
 public:
-    RayTraceScene(int width, int height, const RenderData &metaData, bool useAcceleration = false, bool loadTextures = false, bool buildMipmaps = false);
+    RayTraceScene(int width, int height, const RenderData &metaData, bool useAcceleration = false, bool loadTextures = false, bool buildMipmaps = false, bool loadNormalMaps = false);
 
     // The getter of the width of the scene
     const int& width() const;

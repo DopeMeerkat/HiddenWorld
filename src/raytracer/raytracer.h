@@ -1,6 +1,7 @@
 #pragma once
 
 #include <glm/glm.hpp>
+#include <random>
 #include "utils/ini_utils.h"
 #include "utils/rgba.h"
 #include "raytracer/ray.h"
@@ -40,6 +41,10 @@ public:
         bool enableMipMapping    = false;
         bool mipDebugColors      = false;
         bool enableRayDifferentials = false;
+        bool enableNormalMapping = false;
+        bool enableAmbientOcclusion = false;
+        bool enableReflectionAO = false;
+        int aoSamplesPerSide = 4;
     };
 
 public:
@@ -60,6 +65,6 @@ private:
 
     // the color seen along a ray, recursive for reflections
     // depth = number of reflection bounces so far (0 for the camera's own ray).
-    glm::vec3 traceRay(const RayTraceScene &scene, const Ray &ray, int depth, Footprint footprint) const;
+    glm::vec3 traceRay(const RayTraceScene &scene, const Ray &ray, int depth, Footprint footprint, std::mt19937 &rng) const;
 };
 

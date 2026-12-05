@@ -55,8 +55,9 @@ int main(int argc, char *argv[])
     rtConfig.enableRefraction    = settings.value("Feature/refract").toBool();
 
     rtConfig.enableTextureMap = settings.value("Feature/texture").toBool();
+    rtConfig.enableNormalMapping = settings.value("Feature/normal-mapping").toBool();
 
-    if (rtConfig.enableTextureMap)
+    if (rtConfig.enableTextureMap || rtConfig.enableNormalMapping)
         rtConfig.textureFilterType = IniUtils::textureFilterTypeFromString(settings.value("Feature/texture-filter").toString());
 
     rtConfig.enableParallelism   = settings.value("Feature/parallel").toBool();
@@ -75,6 +76,10 @@ int main(int argc, char *argv[])
     rtConfig.enableMipMapping = settings.value("Feature/mipmapping").toBool();
     rtConfig.mipDebugColors = settings.value("Feature/mip-debug-colors").toBool();
     rtConfig.enableRayDifferentials = settings.value("Feature/ray-differentials").toBool();
+    rtConfig.enableAmbientOcclusion = settings.value("Feature/ambient-occlusion").toBool();
+    rtConfig.enableReflectionAO = settings.value("Feature/reflection-ambient-occlusion").toBool();
+    if (settings.contains("Settings/ao-samples-per-side"))
+        rtConfig.aoSamplesPerSide = settings.value("Settings/ao-samples-per-side").toInt();
 
     if (rtConfig.textureFilterType == TextureFilterType::Trilinear && !rtConfig.enableMipMapping) {
         std::cerr << "Error: Trilinear filtering requires mip-mapping." << std::endl;
@@ -84,7 +89,7 @@ int main(int argc, char *argv[])
 
     RayTracer raytracer{ rtConfig };
 
-    RayTraceScene rtScene{ width, height, metaData, rtConfig.enableAcceleration, rtConfig.enableTextureMap, rtConfig.enableMipMapping };
+    RayTraceScene rtScene{ width, height, metaData, rtConfig.enableAcceleration, rtConfig.enableTextureMap, rtConfig.enableMipMapping, rtConfig.enableNormalMapping };
 
     // Note that we're passing `data` as a pointer (to its first element)
     // Recall from Lab 1 that you can access its elements like this: `data[i]`
