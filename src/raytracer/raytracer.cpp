@@ -141,6 +141,9 @@ float mipLevel(const SurfaceHit &hit, const Footprint &footprint, const SceneFil
     float Y = std::sqrt(dsdy * dsdy + dtdy * dtdy);
     float S = std::max(X, Y);
 
+    if (!std::isfinite(S)) {
+        return static_cast<float>(maxLevel);
+    }
     if (S <= 1.f) {
         return 0.f; // less than one texel per sample: use the full resolution texture
     }
