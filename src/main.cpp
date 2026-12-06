@@ -75,6 +75,8 @@ int main(int argc, char *argv[])
     rtConfig.enableMipMapping = settings.value("Feature/mipmapping").toBool();
     rtConfig.mipDebugColors = settings.value("Feature/mip-debug-colors").toBool();
     rtConfig.enableRayDifferentials = settings.value("Feature/ray-differentials").toBool();
+    if (settings.contains("Settings/time"))
+        rtConfig.time = settings.value("Settings/time").toFloat();
 
     if (rtConfig.textureFilterType == TextureFilterType::Trilinear && !rtConfig.enableMipMapping) {
         std::cerr << "Error: Trilinear filtering requires mip-mapping." << std::endl;

@@ -40,6 +40,7 @@ public:
         bool enableMipMapping    = false;
         bool mipDebugColors      = false;
         bool enableRayDifferentials = false;
+        float time = 0.f; // animation time for scrolling textures (one frame = one value)
     };
 
 public:
