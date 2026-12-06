@@ -1,0 +1,80 @@
+{
+ "name": "root",
+ "globalData": {
+  "ambientCoeff": 0.5,
+  "diffuseCoeff": 0.8,
+  "specularCoeff": 0.2,
+  "transparentCoeff": 0
+ },
+ "cameraData": {
+  "position": [
+   0,
+   0,
+   9
+  ],
+  "up": [
+   0.0,
+   1.0,
+   0.0
+  ],
+  "heightAngle": 45.0,
+  "focus": [
+   0,
+   0,
+   0
+  ]
+ },
+ "groups": [
+  {
+   "lights": [
+    {
+     "type": "directional",
+     "color": [
+      1,
+      1,
+      1
+     ],
+     "direction": [
+      -1.0,
+      -2.0,
+      -1.5
+     ]
+    }
+   ]
+  },
+  {
+   "primitives": [
+    {
+     "type": "cube",
+     "ambient": [
+      0.4,
+      0.4,
+      0.4
+     ],
+     "diffuse": [
+      1,
+      1,
+      1
+     ],
+     "specular": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "shininess": 10.0,
+     "textureFile": "forest/textures/scroll_test.png",
+     "blend": 1.0,
+     "textureU": 1,
+     "textureV": 1,
+     "scrollU": 0.25,
+     "scrollV": 0.0
+    }
+   ],
+   "scale": [
+    6,
+    3,
+    6
+   ]
+  }
+ ]
+}
