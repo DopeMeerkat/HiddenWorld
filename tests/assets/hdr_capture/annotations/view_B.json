@@ -1,0 +1,5 @@
+{
+  "center": [2322.0, 1554.0],
+  "radius": 927.0,
+  "method": "initial manual/Hough-assisted annotation; verify against sphere_circle.png"
+}
