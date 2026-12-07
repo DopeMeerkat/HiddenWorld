@@ -4,6 +4,8 @@
 #include "utils/ini_utils.h"
 #include "utils/rgba.h"
 #include "raytracer/ray.h"
+#include "raytracer/fog.h"
+#include "raytracer/terrain.h"
 
 #define RAY_TRACE_MAX_DEPTH 4
 #define RAY_TRACE_DEFAULT_SPP 64
@@ -40,6 +42,9 @@ public:
         bool enableMipMapping    = false;
         bool mipDebugColors      = false;
         bool enableRayDifferentials = false;
+        bool enableVolume        = false;
+        FogParams fog;
+        TerrainParams terrain;
     };
 
 public:

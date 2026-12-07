@@ -156,7 +156,7 @@ glm::vec3 mipTexel(const MipPyramid &mipmaps, int level, const SceneFileMap &map
 //Phong lighting at one hit point
 glm::vec3 phong(const RayTraceScene &scene, const SurfaceHit &hit, const glm::vec3 &toCamera, const Footprint &footprint, const RayTracer::Config &config) { // toCamera is a unit vector
     const SceneGlobalData &g = scene.getGlobalData();
-    const SceneMaterial &m = hit.shape->data.material;
+    const SceneMaterial m = hit.shape->primitive->shadeMaterial(hit.shape->data.material, hit.normal);
 
     const glm::vec3 N = facingNormal(hit, toCamera);
 
@@ -362,6 +362,9 @@ void RayTracer::render(RGBA *imageData, const RayTraceScene &scene) {
 glm::vec3 RayTracer::traceRay(const RayTraceScene &scene, const Ray &ray, int depth, Footprint footprint) const {
     SurfaceHit hit;
     if (!scene.intersect(ray, hit)) {
+        if (m_config.enableVolume) {
+            return marchFog(scene, m_config.fog, m_config.enableShadow, ray, INFINITY, glm::vec3(0.f));
+        }
         return glm::vec3(0.f); // the ray escapes the scene so black background
     }
     if (m_config.onlyRenderNormals) {
@@ -429,6 +432,10 @@ glm::vec3 RayTracer::traceRay(const RayTraceScene &scene, const Ray &ray, int de
             // like reflection, transmission is weighted by k_t and cTransparent and is not distance-attenuated, the weight applies once, on entry
             color += transmitWeight * traceRay(scene, refracted, depth + 1, refractedFootprint);
         }
+    }
+
+    if (m_config.enableVolume) {
+        color = marchFog(scene, m_config.fog, m_config.enableShadow, ray, hit.t, color);
     }
 
     return color;

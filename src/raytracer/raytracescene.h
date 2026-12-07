@@ -3,6 +3,7 @@
 #include <memory>
 #include <vector>
 #include "raytracer/primitive.h"
+#include "raytracer/terrain.h"
 #include "utils/scenedata.h"
 #include "utils/sceneparser.h"
 #include "camera/camera.h"
@@ -42,7 +43,7 @@ struct SurfaceHit {
 class RayTraceScene
 {
 public:
-    RayTraceScene(int width, int height, const RenderData &metaData, bool useAcceleration = false, bool loadTextures = false, bool buildMipmaps = false);
+    RayTraceScene(int width, int height, const RenderData &metaData, bool useAcceleration = false, bool loadTextures = false, bool buildMipmaps = false, const TerrainParams &terrain = TerrainParams());
 
     // The getter of the width of the scene
     const int& width() const;

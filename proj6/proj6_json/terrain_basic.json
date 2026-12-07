@@ -1,0 +1,12 @@
+{
+  "name": "root",
+  "globalData": { "ambientCoeff": 0.5, "diffuseCoeff": 0.22, "specularCoeff": 0.3, "transparentCoeff": 0 },
+  "cameraData": { "position": [0, 2.0, 2.4], "up": [0, 1, 0], "heightAngle": 45, "focus": [0, 0.5, -2] },
+  "groups": [
+    { "lights": [ { "type": "directional", "color": [5, 4.75, 4.25], "direction": [-0.6, -0.55, -0.6] } ] },
+    { "translate": [0, 0, 0], "scale": [6, 4, 6],
+      "primitives": [ { "type": "terrain", "ambient": [0.08, 0.1, 0.06], "diffuse": [0.45, 0.55, 0.3], "specular": [0, 0, 0] } ] },
+    { "translate": [0, 5, -14], "scale": [120, 60, 0.1],
+      "primitives": [ { "type": "cube", "ambient": [0.8, 1.2, 1.8], "diffuse": [0, 0, 0], "specular": [0, 0, 0] } ] }
+  ]
+}

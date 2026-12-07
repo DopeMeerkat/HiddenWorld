@@ -62,6 +62,12 @@ add_executable(${PROJECT_NAME}
   src/raytracer/bvh.cpp
   src/utils/imagefilter.cpp
   src/utils/imagefilter.h
+  src/raytracer/terrain.h
+  src/raytracer/terrain.cpp
+  src/raytracer/fog.h
+  src/raytracer/fog.cpp
+  src/terrain/terraingenerator.h
+  src/terrain/terraingenerator.cpp
 
 
 )

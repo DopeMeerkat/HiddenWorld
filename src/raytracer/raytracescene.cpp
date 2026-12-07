@@ -23,7 +23,7 @@ AABB computeWorldBounds(const glm::mat4 &ctm) {
 }
 } // namespace
 
-RayTraceScene::RayTraceScene(int width, int height, const RenderData &metaData, bool useAcceleration, bool loadTextures, bool buildMipmaps)
+RayTraceScene::RayTraceScene(int width, int height, const RenderData &metaData, bool useAcceleration, bool loadTextures, bool buildMipmaps, const TerrainParams &terrain)
     : m_width(width),
     m_height(height),
     m_globalData(metaData.globalData),
@@ -39,6 +39,9 @@ RayTraceScene::RayTraceScene(int width, int height, const RenderData &metaData, 
         if (!primitive){
             std::cerr << "Warning: unsupported primitive type, skipping a shape\n";
             continue;
+        }
+        if (renderShape.primitive.type == PrimitiveType::PRIMITIVE_TERRAIN) {
+            static_cast<Terrain *>(primitive.get())->setParams(terrain);
         }
 
         SceneShape shape;

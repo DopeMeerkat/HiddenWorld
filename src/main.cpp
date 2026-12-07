@@ -76,6 +76,24 @@ int main(int argc, char *argv[])
     rtConfig.mipDebugColors = settings.value("Feature/mip-debug-colors").toBool();
     rtConfig.enableRayDifferentials = settings.value("Feature/ray-differentials").toBool();
 
+    rtConfig.enableVolume = settings.value("Feature/volume").toBool();
+    if (settings.contains("Settings/fog-density"))      rtConfig.fog.density = settings.value("Settings/fog-density").toFloat();
+    if (settings.contains("Settings/fog-density-freq")) rtConfig.fog.densityFreq = settings.value("Settings/fog-density-freq").toFloat();
+    if (settings.contains("Settings/fog-g"))            rtConfig.fog.g = settings.value("Settings/fog-g").toFloat();
+    if (settings.contains("Settings/fog-sigma-a"))      rtConfig.fog.sigmaA = settings.value("Settings/fog-sigma-a").toFloat();
+    if (settings.contains("Settings/fog-sigma-s"))      rtConfig.fog.sigmaS = settings.value("Settings/fog-sigma-s").toFloat();
+    if (settings.contains("Settings/fog-radius"))       rtConfig.fog.radius = settings.value("Settings/fog-radius").toFloat();
+    if (settings.contains("Settings/fog-center-x"))     rtConfig.fog.center.x = settings.value("Settings/fog-center-x").toFloat();
+    if (settings.contains("Settings/fog-center-y"))     rtConfig.fog.center.y = settings.value("Settings/fog-center-y").toFloat();
+    if (settings.contains("Settings/fog-center-z"))     rtConfig.fog.center.z = settings.value("Settings/fog-center-z").toFloat();
+
+    if (settings.contains("Settings/terrain-octaves"))   rtConfig.terrain.octaves = settings.value("Settings/terrain-octaves").toInt();
+    if (settings.contains("Settings/terrain-frequency")) rtConfig.terrain.frequency = settings.value("Settings/terrain-frequency").toFloat();
+    if (settings.contains("Settings/terrain-amplitude")) rtConfig.terrain.amplitude = settings.value("Settings/terrain-amplitude").toFloat();
+    if (settings.contains("Settings/terrain-seed"))      rtConfig.terrain.seed = settings.value("Settings/terrain-seed").toInt();
+    if (settings.contains("Settings/terrain-steps"))     rtConfig.terrain.steps = settings.value("Settings/terrain-steps").toInt();
+    if (settings.contains("Settings/terrain-eps"))       rtConfig.terrain.eps = settings.value("Settings/terrain-eps").toFloat();
+
     if (rtConfig.textureFilterType == TextureFilterType::Trilinear && !rtConfig.enableMipMapping) {
         std::cerr << "Error: Trilinear filtering requires mip-mapping." << std::endl;
         a.exit(1);
@@ -84,7 +102,7 @@ int main(int argc, char *argv[])
 
     RayTracer raytracer{ rtConfig };
 
-    RayTraceScene rtScene{ width, height, metaData, rtConfig.enableAcceleration, rtConfig.enableTextureMap, rtConfig.enableMipMapping };
+    RayTraceScene rtScene{ width, height, metaData, rtConfig.enableAcceleration, rtConfig.enableTextureMap, rtConfig.enableMipMapping, rtConfig.terrain };
 
     // Note that we're passing `data` as a pointer (to its first element)
     // Recall from Lab 1 that you can access its elements like this: `data[i]`
