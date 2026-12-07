@@ -1,0 +1,315 @@
+{
+ "name": "root",
+ "globalData": {
+  "ambientCoeff": 0.2,
+  "diffuseCoeff": 0.8,
+  "specularCoeff": 0.2,
+  "transparentCoeff": 0
+ },
+ "cameraData": {
+  "position": [
+   0,
+   3.5,
+   10
+  ],
+  "up": [
+   0,
+   1,
+   0
+  ],
+  "heightAngle": 45,
+  "focus": [
+   0,
+   3.5,
+   0
+  ]
+ },
+ "groups": [
+  {
+   "lights": [
+    {
+     "type": "directional",
+     "color": [
+      1,
+      0.97,
+      0.88
+     ],
+     "direction": [
+      -1,
+      -2,
+      -1.5
+     ]
+    }
+   ]
+  },
+  {
+   "primitives": [
+    {
+     "type": "cube",
+     "ambient": [
+      0.12,
+      0.24,
+      0.08
+     ],
+     "diffuse": [
+      0.3,
+      0.6,
+      0.2
+     ],
+     "specular": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "shininess": 10
+    }
+   ],
+   "translate": [
+    0,
+    -0.05,
+    0
+   ],
+   "scale": [
+    12,
+    0.1,
+    12
+   ]
+  },
+  {
+   "primitives": [
+    {
+     "type": "cylinder",
+     "ambient": [
+      0.18000000000000002,
+      0.12,
+      0.06
+     ],
+     "diffuse": [
+      0.45,
+      0.3,
+      0.15
+     ],
+     "specular": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "shininess": 10.0,
+     "textureFile": "project7/Bark012_1K-JPG_Color.jpg",
+     "bumpMapFile": "project7/Bark012_1K-JPG_NormalGL.jpg",
+     "blend": 1.0
+    }
+   ],
+   "translate": [
+    0,
+    0.72,
+    0
+   ],
+   "scale": [
+    0.28,
+    1.44,
+    0.28
+   ]
+  },
+  {
+   "primitives": [
+    {
+     "type": "cone",
+     "textureFile": "project7/pinesurf4/pinesurf4__Png_albedo.png",
+     "textureU": 5,
+     "textureV": 5,
+     "bumpMapFile": "project7/pinesurf4/pinesurf4__Png_normal.png",
+     "bumpMapU": 5,
+     "bumpMapV": 5,
+     "blend": 1.0,
+     "ambient": [
+      0.04000000000000001,
+      0.2,
+      0.096
+     ],
+     "diffuse": [
+      0.1,
+      0.5,
+      0.24
+     ],
+     "specular": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "shininess": 10.0
+    }
+   ],
+   "translate": [
+    0,
+    1.7639999999999998,
+    0
+   ],
+   "scale": [
+    2.3,
+    1.7999999999999998,
+    2.3
+   ]
+  },
+  {
+   "primitives": [
+    {
+     "type": "cone",
+     "textureFile": "project7/pinesurf4/pinesurf4__Png_albedo.png",
+     "textureU": 5,
+     "textureV": 5,
+     "bumpMapFile": "project7/pinesurf4/pinesurf4__Png_normal.png",
+     "bumpMapU": 5,
+     "bumpMapV": 5,
+     "blend": 1.0,
+     "ambient": [
+      0.04320000000000001,
+      0.21600000000000003,
+      0.10368
+     ],
+     "diffuse": [
+      0.10800000000000001,
+      0.54,
+      0.2592
+     ],
+     "specular": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "shininess": 10.0
+    }
+   ],
+   "translate": [
+    0,
+    2.904,
+    0
+   ],
+   "scale": [
+    1.9549999999999998,
+    1.7999999999999998,
+    1.9549999999999998
+   ]
+  },
+  {
+   "primitives": [
+    {
+     "type": "cone",
+     "textureFile": "project7/pinesurf4/pinesurf4__Png_albedo.png",
+     "textureU": 5,
+     "textureV": 5,
+     "bumpMapFile": "project7/pinesurf4/pinesurf4__Png_normal.png",
+     "bumpMapU": 5,
+     "bumpMapV": 5,
+     "blend": 1.0,
+     "ambient": [
+      0.0464,
+      0.23199999999999998,
+      0.11136
+     ],
+     "diffuse": [
+      0.11599999999999999,
+      0.58,
+      0.2784
+     ],
+     "specular": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "shininess": 10.0
+    }
+   ],
+   "translate": [
+    0,
+    4.044,
+    0
+   ],
+   "scale": [
+    1.6099999999999999,
+    1.7999999999999998,
+    1.6099999999999999
+   ]
+  },
+  {
+   "primitives": [
+    {
+     "type": "cone",
+     "textureFile": "project7/pinesurf4/pinesurf4__Png_albedo.png",
+     "textureU": 5,
+     "textureV": 5,
+     "bumpMapFile": "project7/pinesurf4/pinesurf4__Png_normal.png",
+     "bumpMapU": 5,
+     "bumpMapV": 5,
+     "blend": 1.0,
+     "ambient": [
+      0.049600000000000005,
+      0.248,
+      0.11903999999999999
+     ],
+     "diffuse": [
+      0.124,
+      0.62,
+      0.2976
+     ],
+     "specular": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "shininess": 10.0
+    }
+   ],
+   "translate": [
+    0,
+    5.183999999999999,
+    0
+   ],
+   "scale": [
+    1.265,
+    1.7999999999999998,
+    1.265
+   ]
+  },
+  {
+   "primitives": [
+    {
+     "type": "cone",
+     "textureFile": "project7/pinesurf4/pinesurf4__Png_albedo.png",
+     "textureU": 5,
+     "textureV": 5,
+     "bumpMapFile": "project7/pinesurf4/pinesurf4__Png_normal.png",
+     "bumpMapU": 5,
+     "bumpMapV": 5,
+     "blend": 1.0,
+     "ambient": [
+      0.05280000000000001,
+      0.264,
+      0.12672000000000003
+     ],
+     "diffuse": [
+      0.132,
+      0.66,
+      0.3168
+     ],
+     "specular": [
+      0.1,
+      0.1,
+      0.1
+     ],
+     "shininess": 10.0
+    }
+   ],
+   "translate": [
+    0,
+    6.324,
+    0
+   ],
+   "scale": [
+    0.9199999999999999,
+    1.7999999999999998,
+    0.9199999999999999
+   ]
+  }
+ ]
+}
