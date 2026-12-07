@@ -290,6 +290,9 @@ glm::vec3 phong(const RayTraceScene &scene, const SurfaceHit &hit, const glm::ve
     glm::vec3 diffuseColor = g.kd * glm::vec3(m.cDiffuse);
     if (config.enableTextureMap && hit.shape->texture) {
         glm::vec2 uv = hit.shape->primitive->uv(hit.objectPosition, hit.objectNormal);
+        // scrolling texture: slide the lookup along the surface as time passes.
+        // The texture wraps (fetchTexel uses modulo), so it loops forever.
+        uv += glm::vec2(m.textureMap.scrollU, m.textureMap.scrollV) * config.time;
 
         glm::vec3 texel;
         if (config.enableMipMapping && hit.shape->mipmaps) {

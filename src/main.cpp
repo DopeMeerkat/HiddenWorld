@@ -80,6 +80,8 @@ int main(int argc, char *argv[])
     rtConfig.enableReflectionAO = settings.value("Feature/reflection-ambient-occlusion").toBool();
     if (settings.contains("Settings/ao-samples-per-side"))
         rtConfig.aoSamplesPerSide = settings.value("Settings/ao-samples-per-side").toInt();
+    if (settings.contains("Settings/time"))
+        rtConfig.time = settings.value("Settings/time").toFloat();
 
     if (rtConfig.textureFilterType == TextureFilterType::Trilinear && !rtConfig.enableMipMapping) {
         std::cerr << "Error: Trilinear filtering requires mip-mapping." << std::endl;

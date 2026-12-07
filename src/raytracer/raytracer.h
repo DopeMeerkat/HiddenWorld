@@ -45,6 +45,7 @@ public:
         bool enableAmbientOcclusion = false;
         bool enableReflectionAO = false;
         int aoSamplesPerSide = 4;
+        float time = 0.f; // animation time for scrolling textures (one frame = one value)
     };
 
 public:

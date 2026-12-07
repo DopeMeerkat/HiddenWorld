@@ -1,0 +1,30 @@
+# Example map for Wave Function Collapse. The solver learns its rules from this:
+# which tiles can be next to which, and how common each tile is.
+#
+# Legend:
+# T  tree (L-System)
+# .  grass clearing
+# =  dirt path
+# R  rocks
+# M  glowing mushrooms
+# ~  pond water
+# ,  muddy shore
+#
+# What this example teaches: water is always ringed by shore, the path (two
+# tiles wide) runs down toward the pond, mushrooms grow near trees, and the
+# edge is dense forest.
+TTTTTTTTTTTTTTTT
+TT..TTMTTT..TTTT
+T...TM...T..R.TT
+T.R..==....M...T
+TM...==..TT....T
+T....==.T......T
+T....==..M.....T
+T.,,,,,..T..R..T
+T,~~~~,,...TM..T
+T,~~~~~,..T....T
+TT,~~~,,.TT..T.T
+TTT,,,..TTTTMTTT
+TTTT..TTTTT..TTT
+TTTTTTTTTTTTTTTT
+
