@@ -15,6 +15,8 @@ namespace {
 constexpr float kShadowEpsilon = 1e-3f; // how far to push a shadow ray off the surface
 constexpr float kReflectEpsilon = 1e-3f; // how far to push a reflected ray off the surface
 constexpr float kRefractEpsilon = 1e-3f; // how far to push a refracted ray past the surface
+constexpr float kAoEpsilon = 1e-3f;
+constexpr float kAoRadius = 1.f;
 
 //not using glm::reflect
 // mirror of an incident direction about a unit normal
@@ -139,6 +141,9 @@ float mipLevel(const SurfaceHit &hit, const Footprint &footprint, const SceneFil
     float Y = std::sqrt(dsdy * dsdy + dtdy * dtdy);
     float S = std::max(X, Y);
 
+    if (!std::isfinite(S)) {
+        return static_cast<float>(maxLevel);
+    }
     if (S <= 1.f) {
         return 0.f; // less than one texel per sample: use the full resolution texture
     }
@@ -153,14 +158,132 @@ glm::vec3 mipTexel(const MipPyramid &mipmaps, int level, const SceneFileMap &map
     }
     return sampleTexture(*mipmaps[level], map, uv, config.textureFilterType); // same texel-center convention as sampleBilinear
 }
+
+glm::vec3 rgbToNorm(const glm::vec3 &rgb) {
+    glm::vec3 normal = 2.f * rgb - glm::vec3(1.f);
+    float length = glm::length(normal);
+    return length > 1e-8f ? normal / length : glm::vec3(0.f, 0.f, 1.f);
+}
+
+glm::mat3 tbn(const SurfaceHit &hit, const glm::vec3 &worldNormal) {
+    glm::vec3 dudp, dvdp;
+    hit.shape->primitive->uvGradient(hit.objectPosition, hit.objectNormal, dudp, dvdp);
+
+    glm::vec3 objectNormal = glm::normalize(hit.objectNormal);
+    glm::vec3 tangent = dudp - glm::dot(dudp, objectNormal) * objectNormal;
+    if (glm::dot(tangent, tangent) < 1e-12f) {
+        glm::vec3 axis = std::abs(objectNormal.y) < 0.9f ? glm::vec3(0.f, 1.f, 0.f) : glm::vec3(1.f, 0.f, 0.f);
+        tangent = glm::cross(axis, objectNormal);
+    }
+    tangent = glm::normalize(tangent);
+
+    glm::vec3 bitangent = dvdp - glm::dot(dvdp, objectNormal) * objectNormal;
+    bitangent -= glm::dot(bitangent, tangent) * tangent;
+    if (glm::dot(bitangent, bitangent) < 1e-12f) {
+        bitangent = glm::cross(objectNormal, tangent);
+    }
+    bitangent = glm::normalize(bitangent);
+
+    glm::mat3 ctm = glm::mat3(hit.shape->ctm);
+    glm::vec3 worldTangent = ctm * tangent;
+    worldTangent -= glm::dot(worldTangent, worldNormal) * worldNormal;
+    worldTangent = glm::normalize(worldTangent);
+
+    glm::vec3 worldBitangent = ctm * bitangent;
+    worldBitangent -= glm::dot(worldBitangent, worldNormal) * worldNormal;
+    worldBitangent -= glm::dot(worldBitangent, worldTangent) * worldTangent;
+    if (glm::dot(worldBitangent, worldBitangent) < 1e-12f) {
+        worldBitangent = glm::cross(worldNormal, worldTangent);
+    }
+    worldBitangent = glm::normalize(worldBitangent);
+    if (glm::dot(glm::cross(worldTangent, worldBitangent), worldNormal) < 0.f) {
+        worldBitangent = -worldBitangent;
+    }
+
+    return glm::mat3(worldTangent, worldBitangent, worldNormal);
+}
+
+glm::vec3 normalMapping(const SurfaceHit &hit, const Footprint &footprint, const RayTracer::Config &config) {
+    const SceneMaterial &material = hit.shape->data.material;
+    if (!material.bumpMap.isUsed || !hit.shape->normalMap) {
+        return hit.normal;
+    }
+
+    glm::vec2 uv = hit.shape->primitive->uv(hit.objectPosition, hit.objectNormal);
+    glm::vec3 normColor;
+    if (config.enableMipMapping && hit.shape->normalMipmaps) {
+        const MipPyramid &mipmaps = *hit.shape->normalMipmaps;
+        int maxLevel = static_cast<int>(mipmaps.size()) - 1;
+        float level = mipLevel(hit, footprint, material.bumpMap, *mipmaps[0], maxLevel);
+        if (config.textureFilterType == TextureFilterType::Trilinear) {
+            int lower = static_cast<int>(std::floor(level));
+            int upper = std::min(lower + 1, maxLevel);
+            float alpha = level - lower;
+            normColor = lerpColor(sampleTexture(*mipmaps[lower], material.bumpMap, uv, config.textureFilterType),
+                                  sampleTexture(*mipmaps[upper], material.bumpMap, uv, config.textureFilterType), alpha);
+        } else {
+            int mip = static_cast<int>(std::ceil(level));
+            normColor = sampleTexture(*mipmaps[mip], material.bumpMap, uv, config.textureFilterType);
+        }
+    } else {
+        normColor = sampleTexture(*hit.shape->normalMap, material.bumpMap, uv, config.textureFilterType);
+    }
+
+    glm::vec3 worldNormal = tbn(hit, hit.normal) * rgbToNorm(normColor);
+    return glm::normalize(worldNormal);
+}
+
+glm::vec2 stratifiedSample(int sampleIndex, int samplesPerSide, std::mt19937 &rng) {
+    int row = sampleIndex / samplesPerSide;
+    int column = sampleIndex % samplesPerSide;
+    std::uniform_real_distribution<float> unit(0.f, 1.f);
+    return glm::vec2((column + unit(rng)) / samplesPerSide,
+                     (row + unit(rng)) / samplesPerSide);
+}
+
+glm::vec3 hemisphereSample(const glm::vec2 &sample) {
+    float radius = std::sqrt(sample.x);
+    float theta = 2.f * kPi * sample.y;
+    return glm::vec3(radius * std::cos(theta),
+                     radius * std::sin(theta),
+                     std::sqrt(1.f - sample.x));
+}
+
+float ambientOcclusion(const RayTraceScene &scene,
+                       const SurfaceHit &hit,
+                       const glm::vec3 &toCamera,
+                       int aoSamplesPerSide,
+                       std::mt19937 &rng) {
+    int samplesPerSide = std::max(1, aoSamplesPerSide);
+    int sampleCount = samplesPerSide * samplesPerSide;
+    int visibleSamples = 0;
+    glm::vec3 normal = facingNormal(hit, toCamera);
+    glm::mat3 worldTbn = tbn(hit, normal);
+    glm::vec3 origin = hit.position + kAoEpsilon * normal;
+
+    for (int sampleIndex = 0; sampleIndex < sampleCount; sampleIndex++) {
+        glm::vec2 sample = stratifiedSample(sampleIndex, samplesPerSide, rng);
+        glm::vec3 aoDir = glm::normalize(worldTbn * hemisphereSample(sample));
+        Ray aoRay{origin, aoDir};
+        if (!scene.occluded(aoRay, kAoRadius)) {
+            visibleSamples++;
+        }
+    }
+
+    return static_cast<float>(visibleSamples) / sampleCount;
+}
+
 //Phong lighting at one hit point
-glm::vec3 phong(const RayTraceScene &scene, const SurfaceHit &hit, const glm::vec3 &toCamera, const Footprint &footprint, const RayTracer::Config &config) { // toCamera is a unit vector
+glm::vec3 phong(const RayTraceScene &scene, const SurfaceHit &hit, const glm::vec3 &toCamera, const Footprint &footprint, float accessibility, const RayTracer::Config &config) { // toCamera is a unit vector
     const SceneGlobalData &g = scene.getGlobalData();
     const SceneMaterial &m = hit.shape->data.material;
 
-    const glm::vec3 N = facingNormal(hit, toCamera);
+    glm::vec3 N = config.enableNormalMapping ? normalMapping(hit, footprint, config) : hit.normal;
+    if (glm::dot(N, toCamera) < 0.f) {
+        N = -N;
+    }
 
-    glm::vec3 color = g.ka * glm::vec3(m.cAmbient); // ambient
+    glm::vec3 color = accessibility * g.ka * glm::vec3(m.cAmbient); // ambient
 
 
     // The diffuse color is the same for every light, so compute it once, then a texture can replace it
@@ -362,7 +485,7 @@ void RayTracer::render(RGBA *imageData, const RayTraceScene &scene) {
 
 // Recursive ray tracing: the color seen along ray
 // depth counts the reflection bounces so far (0 = the camera's own ray)
-glm::vec3 RayTracer::traceRay(const RayTraceScene &scene, const Ray &ray, int depth, Footprint footprint) const {
+glm::vec3 RayTracer::traceRay(const RayTraceScene &scene, const Ray &ray, int depth, Footprint footprint, std::mt19937 &rng) const {
     SurfaceHit hit;
     if (!scene.intersect(ray, hit)) {
         return glm::vec3(0.f); // the ray escapes the scene so black background
@@ -380,7 +503,11 @@ glm::vec3 RayTracer::traceRay(const RayTraceScene &scene, const Ray &ray, int de
     }
 
     glm::vec3 toCamera = -glm::normalize(ray.direction); // unit vector back toward where the ray came from
-    glm::vec3 color = phong(scene, hit, toCamera, footprint, m_config); // ambient + lights + shadows + texture
+    float accessibility = 1.f;
+    if (m_config.enableAmbientOcclusion && (depth == 0 || m_config.enableReflectionAO)) {
+        accessibility = ambientOcclusion(scene, hit, toCamera, m_config.aoSamplesPerSide, rng);
+    }
+    glm::vec3 color = phong(scene, hit, toCamera, footprint, accessibility, m_config); // ambient + lights + shadows + texture
 
     const SceneMaterial &m = hit.shape->data.material;
     bool reflective = glm::length(glm::vec3(m.cReflective)) > 0.f; // nonzero reflective color?
@@ -398,7 +525,7 @@ glm::vec3 RayTracer::traceRay(const RayTraceScene &scene, const Ray &ray, int de
             reflectedFootprint.dDdy = reflectedDirectionChange(hit, N, D, len, footprint.dDdy, footprint.dpdy);
         }
         // reflection is weighted by k_s and cReflective and is NOT distance-attenuated
-        color += scene.getGlobalData().ks * glm::vec3(m.cReflective) * traceRay(scene, reflected, depth + 1, reflectedFootprint);
+        color += scene.getGlobalData().ks * glm::vec3(m.cReflective) * traceRay(scene, reflected, depth + 1, reflectedFootprint, rng);
     }
 
     bool transparent = glm::length(glm::vec3(m.cTransparent)) > 0.f; // nonzero transparent color?
@@ -430,7 +557,7 @@ glm::vec3 RayTracer::traceRay(const RayTraceScene &scene, const Ray &ray, int de
                 refractedFootprint.dDdy = refractedDirectionChange(hit, N, d, T, eta, len, footprint.dDdy, footprint.dpdy);
             }
             // like reflection, transmission is weighted by k_t and cTransparent and is not distance-attenuated, the weight applies once, on entry
-            color += transmitWeight * traceRay(scene, refracted, depth + 1, refractedFootprint);
+            color += transmitWeight * traceRay(scene, refracted, depth + 1, refractedFootprint, rng);
         }
     }
 
@@ -473,7 +600,7 @@ void RayTracer::renderRows(RGBA *imageData, const RayTraceScene &scene, int rowB
                     float u = (i + offset.x) / width;
                     float v = (j + offset.y) / height;
                     Ray ray = camera.generateRay(u, v);
-                    sum += glm::clamp(traceRay(scene, ray, 0, eyeFootprint), 0.f, 1.f); // clamp each sample then average it
+                    sum += glm::clamp(traceRay(scene, ray, 0, eyeFootprint, rng), 0.f, 1.f); // clamp each sample then average it
                 }
             }
             imageData[j * width + i] = toRGBA(sum * invCount); // avg
