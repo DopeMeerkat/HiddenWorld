@@ -6,6 +6,8 @@
 #include "utils/rgba.h"
 #include "raytracer/ray.h"
 #include <cstdint>
+#include "raytracer/fog.h"
+#include "raytracer/terrain.h"
 
 #define RAY_TRACE_MAX_DEPTH 4
 #define RAY_TRACE_DEFAULT_SPP 64
@@ -52,6 +54,9 @@ public:
         bool enableToneMapping = false;
         float exposure = 1.f;
         bool arForeground = false;
+        bool enableVolume        = false;
+        FogParams fog;
+        TerrainParams terrain;
     };
 
 public:

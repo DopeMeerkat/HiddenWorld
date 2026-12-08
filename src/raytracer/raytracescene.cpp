@@ -27,7 +27,8 @@ RayTraceScene::RayTraceScene(int width, int height, const RenderData &metaData,
                              bool useAcceleration, bool loadTextures, bool buildMipmaps,
                              bool loadNormalMaps,
                              const EnvironmentMapConfig &environmentConfig,
-                             const CameraOverride &cameraOverride)
+                             const CameraOverride &cameraOverride,
+                             const TerrainParams &terrain)
     : m_width(width),
     m_height(height),
     m_globalData(metaData.globalData),
@@ -53,6 +54,9 @@ RayTraceScene::RayTraceScene(int width, int height, const RenderData &metaData,
         if (!primitive){
             std::cerr << "Warning: unsupported primitive type, skipping a shape\n";
             continue;
+        }
+        if (renderShape.primitive.type == PrimitiveType::PRIMITIVE_TERRAIN) {
+            static_cast<Terrain *>(primitive.get())->setParams(terrain);
         }
 
         SceneShape shape;

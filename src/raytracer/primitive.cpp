@@ -3,6 +3,7 @@
 #include "raytracer/cube.h"
 #include "raytracer/cylinder.h"
 #include "raytracer/cone.h"
+#include "raytracer/terrain.h"
 
 std::unique_ptr<Primitive> Primitive::create(PrimitiveType type) {
     switch(type) {
@@ -14,6 +15,8 @@ std::unique_ptr<Primitive> Primitive::create(PrimitiveType type) {
         return std::make_unique<Cylinder>();
     case PrimitiveType::PRIMITIVE_CONE:
         return std::make_unique<Cone>();
+    case PrimitiveType::PRIMITIVE_TERRAIN:
+        return std::make_unique<Terrain>();
     default:
         return nullptr; // unsupported type (e.g. meshes)
     }

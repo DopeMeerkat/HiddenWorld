@@ -288,7 +288,7 @@ float ambientOcclusion(const RayTraceScene &scene,
 //Phong lighting at one hit point
 glm::vec3 phong(const RayTraceScene &scene, const SurfaceHit &hit, const glm::vec3 &toCamera, const Footprint &footprint, float accessibility, const RayTracer::Config &config) { // toCamera is a unit vector
     const SceneGlobalData &g = scene.getGlobalData();
-    const SceneMaterial &m = hit.shape->data.material;
+    const SceneMaterial m = hit.shape->primitive->shadeMaterial(hit.shape->data.material, hit.normal);
 
     glm::vec3 N = config.enableNormalMapping ? normalMapping(hit, footprint, config) : hit.normal;
     if (glm::dot(N, toCamera) < 0.f) {
@@ -504,10 +504,13 @@ void RayTracer::render(RGBA *imageData, const RayTraceScene &scene, std::uint8_t
 glm::vec3 RayTracer::traceRay(const RayTraceScene &scene, const Ray &ray, int depth, Footprint footprint, std::mt19937 &rng) const {
     SurfaceHit hit;
     if (!scene.intersect(ray, hit)) {
-        if (m_config.enableEnvironmentBackground && scene.hasEnvironment()) {
-            return scene.sampleEnvironmentRadiance(ray.direction);
+        const glm::vec3 background = m_config.enableEnvironmentBackground && scene.hasEnvironment()
+            ? scene.sampleEnvironmentRadiance(ray.direction)
+            : glm::vec3(0.f);
+        if (m_config.enableVolume) {
+            return marchFog(scene, m_config.fog, m_config.enableShadow, ray, INFINITY, background);
         }
-        return glm::vec3(0.f); // the ray escapes the scene so black background
+        return background;
     }
     if (m_config.onlyRenderNormals) {
         return hit.normal * 0.5f + 0.5f; // normal as color: [-1, 1] -> [0, 1]
@@ -578,6 +581,10 @@ glm::vec3 RayTracer::traceRay(const RayTraceScene &scene, const Ray &ray, int de
             // like reflection, transmission is weighted by k_t and cTransparent and is not distance-attenuated, the weight applies once, on entry
             color += transmitWeight * traceRay(scene, refracted, depth + 1, refractedFootprint, rng);
         }
+    }
+
+    if (m_config.enableVolume) {
+        color = marchFog(scene, m_config.fog, m_config.enableShadow, ray, hit.t, color);
     }
 
     return color;

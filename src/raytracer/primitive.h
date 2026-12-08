@@ -59,6 +59,10 @@ public:
         return glm::vec3(0.f);
     }
 
+    virtual SceneMaterial shadeMaterial(const SceneMaterial &m, const glm::vec3 &worldNormal) const {
+        return m;
+    }
+
     // Returns the primitive for a scene-file type, or nullptr if not supported yet
     static std::unique_ptr<Primitive> create(PrimitiveType type);
 };
