@@ -33,6 +33,13 @@ def args():
     parser.add_argument("--scene-rotate-y", type=float, default=0.0)
     parser.add_argument("--samples-per-pixel", type=int, default=1)
     parser.add_argument("--super-sample", action="store_true")
+    parser.add_argument("--textures", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--normal-mapping", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--fog", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--shadows", action=argparse.BooleanOptionalAction, default=False)
+    parser.add_argument("--ambient-occlusion", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--ray-differentials", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--environment-lighting", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--environment-hdr")
     parser.add_argument("--environment-rotation", type=float, default=0.0)
     parser.add_argument("--environment-intensity", type=float, default=1.0)
@@ -84,18 +91,21 @@ def main():
     render_mask = debug / "render_mask.png"
     render_ini = debug / "generated_render.ini"
     matrix = " ".join(f"{value:.10g}" for value in camera_to_world.flatten(order="F"))
-    environment = options.environment_hdr
+    environment = options.environment_hdr if options.environment_lighting else None
     lines = [
         "[IO]", f"scene = {generated_scene}", f"output = {render_rgb}", f"mask = {render_mask}",
         "", "[Canvas]", f"width = {width}", f"height = {height}",
-        "", "[Feature]", "shadows = false", "reflect = true", "refract = false",
-        "texture = true", "normal-mapping = true", "ambient-occlusion = true",
+        "", "[Feature]", "shadows = " + ("true" if options.shadows else "false"), "reflect = true", "refract = false",
+        "texture = " + ("true" if options.textures else "false"),
+        "normal-mapping = " + ("true" if options.normal_mapping else "false"),
+        "ambient-occlusion = " + ("true" if options.ambient_occlusion else "false"),
         "reflection-ambient-occlusion = false", "mipmapping = true",
-        "texture-filter = trilinear", "ray-differentials = true",
+        "texture-filter = trilinear",
+        "ray-differentials = " + ("true" if options.ray_differentials else "false"),
         "parallel = true", "super-sample = " + ("true" if options.super_sample else "false"),
         "acceleration = true",
         "depthoffield = false", "ar-foreground = true", "calibrated-camera = true",
-        "volume = true",
+        "volume = " + ("true" if options.fog else "false"),
         "environment-mapping = " + ("true" if environment else "false"),
         "environment-background = false", "environment-diffuse = " + ("true" if environment else "false"),
         "hdr-tone-mapping = true", "", "[Settings]", "maximum-recursive-depth = 4",
