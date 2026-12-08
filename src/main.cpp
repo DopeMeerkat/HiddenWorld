@@ -4,10 +4,26 @@
 #include <QtCore>
 
 #include <iostream>
+#include <sstream>
+#include <vector>
 #include "utils/ini_utils.h"
 #include "utils/sceneparser.h"
 #include "raytracer/raytracer.h"
 #include "raytracer/raytracescene.h"
+
+namespace {
+std::vector<float> parseFloatList(const QString &value) {
+    std::vector<float> result;
+    const QStringList parts = value.split(QRegularExpression("[,\\s]+"), Qt::SkipEmptyParts);
+    for (const QString &part : parts) {
+        bool ok = false;
+        const float number = part.toFloat(&ok);
+        if (!ok) return {};
+        result.push_back(number);
+    }
+    return result;
+}
+}
 
 int main(int argc, char *argv[])
 {
@@ -82,6 +98,37 @@ int main(int argc, char *argv[])
         rtConfig.aoSamplesPerSide = settings.value("Settings/ao-samples-per-side").toInt();
     if (settings.contains("Settings/time"))
         rtConfig.time = settings.value("Settings/time").toFloat();
+    rtConfig.enableEnvironmentBackground = settings.value("Feature/environment-background").toBool();
+    rtConfig.enableEnvironmentDiffuse = settings.value("Feature/environment-diffuse").toBool();
+    rtConfig.enableToneMapping = settings.value("Feature/hdr-tone-mapping").toBool();
+    rtConfig.exposure = settings.value("Settings/hdr-exposure", 1.0).toFloat();
+    rtConfig.arForeground = settings.value("Feature/ar-foreground").toBool();
+
+    CameraOverride cameraOverride;
+    if (settings.value("Feature/calibrated-camera").toBool()) {
+        cameraOverride.enabled = true;
+        cameraOverride.fx = settings.value("Settings/camera-fx").toFloat();
+        cameraOverride.fy = settings.value("Settings/camera-fy").toFloat();
+        cameraOverride.cx = settings.value("Settings/camera-cx").toFloat();
+        cameraOverride.cy = settings.value("Settings/camera-cy").toFloat();
+        cameraOverride.width = width;
+        cameraOverride.height = height;
+        const std::vector<float> values = parseFloatList(settings.value("Settings/camera-world-matrix").toString());
+        if (values.size() != 16 || cameraOverride.fx <= 0.f || cameraOverride.fy <= 0.f) {
+            std::cerr << "Error: invalid calibrated camera settings." << std::endl;
+            return 1;
+        }
+        for (int i = 0; i < 16; ++i) cameraOverride.cameraToWorld[i / 4][i % 4] = values[i];
+    }
+
+    EnvironmentMapConfig environmentConfig;
+    if (settings.value("Feature/environment-mapping").toBool()) {
+        environmentConfig.filename = settings.value("Settings/environment-hdr-path").toString().toStdString();
+        environmentConfig.rotationDegrees = settings.value("Settings/environment-rotation", 0.0).toFloat();
+        environmentConfig.intensity = settings.value("Settings/environment-intensity", 1.0).toFloat();
+        environmentConfig.irradianceWidth = settings.value("Settings/irradiance-width", 32).toInt();
+        environmentConfig.irradianceHeight = settings.value("Settings/irradiance-height", 16).toInt();
+    }
 
     if (rtConfig.textureFilterType == TextureFilterType::Trilinear && !rtConfig.enableMipMapping) {
         std::cerr << "Error: Trilinear filtering requires mip-mapping." << std::endl;
@@ -91,11 +138,20 @@ int main(int argc, char *argv[])
 
     RayTracer raytracer{ rtConfig };
 
-    RayTraceScene rtScene{ width, height, metaData, rtConfig.enableAcceleration, rtConfig.enableTextureMap, rtConfig.enableMipMapping, rtConfig.enableNormalMapping };
+    RayTraceScene rtScene{ width, height, metaData, rtConfig.enableAcceleration,
+                           rtConfig.enableTextureMap, rtConfig.enableMipMapping, rtConfig.enableNormalMapping,
+                           environmentConfig, cameraOverride };
 
     // Note that we're passing `data` as a pointer (to its first element)
     // Recall from Lab 1 that you can access its elements like this: `data[i]`
-    raytracer.render(data, rtScene);
+    QImage maskImage;
+    std::uint8_t *maskData = nullptr;
+    if (rtConfig.arForeground) {
+        maskImage = QImage(width, height, QImage::Format_Grayscale8);
+        maskImage.fill(0);
+        maskData = maskImage.bits();
+    }
+    raytracer.render(data, rtScene, maskData);
 
     // Saving the image
     success = image.save(oImagePath);
@@ -106,6 +162,13 @@ int main(int argc, char *argv[])
         std::cout << "Saved rendered image to \"" << oImagePath.toStdString() << "\"" << std::endl;
     } else {
         std::cerr << "Error: failed to save image to \"" << oImagePath.toStdString() << "\"" << std::endl;
+    }
+    if (rtConfig.arForeground) {
+        const QString maskPath = settings.value("IO/mask", oImagePath + ".mask.png").toString();
+        if (!maskImage.save(maskPath)) {
+            std::cerr << "Error: failed to save AR mask to \"" << maskPath.toStdString() << "\"" << std::endl;
+            return 1;
+        }
     }
 
     a.exit();

@@ -4,6 +4,17 @@
 #include "utils/scenedata.h"
 #include "raytracer/ray.h"
 
+struct CameraOverride {
+    bool enabled = false;
+    glm::mat4 cameraToWorld = glm::mat4(1.f);
+    float fx = 1.f;
+    float fy = 1.f;
+    float cx = 0.f;
+    float cy = 0.f;
+    int width = 1;
+    int height = 1;
+};
+
 // A class representing a virtual camera.
 
 // Feel free to make your own design choices for Camera class, the functions below are all optional / for your convenience.
@@ -16,6 +27,7 @@ public:
     // Builds the camera from parsed scene data and the aspect ratio is
     // width/heigth of the image being rendered (the scene file only stores the HEIGHT angle)
     Camera(const SceneCameraData &data, float aspectRatio);
+    Camera(const SceneCameraData &data, float aspectRatio, const CameraOverride &overrideData);
 
     // Returns the view matrix for the current camera settings.
     // You might also want to define another function that return the inverse of the view matrix.
@@ -61,4 +73,6 @@ private:
     float m_heightAngle;
     float m_focalLength;
     float m_aperture;
+    bool m_calibrated = false;
+    CameraOverride m_override;
 };

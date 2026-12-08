@@ -1,0 +1,29 @@
+{
+  "name": "perfect_mirror_environment_test",
+  "globalData": {
+    "ambientCoeff": 0.0,
+    "diffuseCoeff": 0.0,
+    "specularCoeff": 1.0,
+    "transparentCoeff": 0.0
+  },
+  "cameraData": {
+    "position": [0.0, 0.0, 4.0],
+    "up": [0.0, 1.0, 0.0],
+    "heightAngle": 35.0,
+    "focus": [0.0, 0.0, 0.0]
+  },
+  "groups": [
+    {
+      "primitives": [
+        {
+          "type": "sphere",
+          "ambient": [0.0, 0.0, 0.0],
+          "diffuse": [0.0, 0.0, 0.0],
+          "specular": [0.0, 0.0, 0.0],
+          "reflective": [1.0, 1.0, 1.0],
+          "shininess": 1.0
+        }
+      ]
+    }
+  ]
+}

@@ -23,14 +23,27 @@ AABB computeWorldBounds(const glm::mat4 &ctm) {
 }
 } // namespace
 
-RayTraceScene::RayTraceScene(int width, int height, const RenderData &metaData, bool useAcceleration, bool loadTextures, bool buildMipmaps, bool loadNormalMaps)
+RayTraceScene::RayTraceScene(int width, int height, const RenderData &metaData,
+                             bool useAcceleration, bool loadTextures, bool buildMipmaps,
+                             bool loadNormalMaps,
+                             const EnvironmentMapConfig &environmentConfig,
+                             const CameraOverride &cameraOverride)
     : m_width(width),
     m_height(height),
     m_globalData(metaData.globalData),
     m_lights(metaData.lights),
-    m_camera(metaData.cameraData, static_cast<float>(width) / height),
+    m_camera(metaData.cameraData, static_cast<float>(width) / height, cameraOverride),
     m_useAcceleration(useAcceleration)
 {
+    if (!environmentConfig.filename.empty()) {
+        auto environment = std::make_unique<EnvironmentMap>(environmentConfig);
+        if (!environment->valid()) {
+            std::cerr << "Error loading environment map: " << environment->error() << "\n";
+        } else {
+            m_environment = std::move(environment);
+        }
+    }
+
     std::map<std::string, std::shared_ptr<Image>> textureCache; // image file -> loaded image
     std::map<std::string, std::shared_ptr<MipPyramid>> mipCache; // image file -> its mip pyramid
     std::map<std::string, std::shared_ptr<MipPyramid>> normalMipCache;
@@ -220,4 +233,15 @@ const Camera& RayTraceScene::getCamera() const {
 
 const std::vector<SceneLightData>& RayTraceScene::getLights() const {
     return m_lights;
+}
+bool RayTraceScene::hasEnvironment() const {
+    return static_cast<bool>(m_environment) && m_environment->valid();
+}
+
+glm::vec3 RayTraceScene::sampleEnvironmentRadiance(const glm::vec3 &direction) const {
+    return m_environment ? m_environment->sampleRadiance(direction) : glm::vec3(0.f);
+}
+
+glm::vec3 RayTraceScene::sampleEnvironmentIrradiance(const glm::vec3 &normal) const {
+    return m_environment ? m_environment->sampleIrradiance(normal) : glm::vec3(0.f);
 }

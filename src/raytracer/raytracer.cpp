@@ -17,6 +17,7 @@ constexpr float kReflectEpsilon = 1e-3f; // how far to push a reflected ray off 
 constexpr float kRefractEpsilon = 1e-3f; // how far to push a refracted ray past the surface
 constexpr float kAoEpsilon = 1e-3f;
 constexpr float kAoRadius = 1.f;
+constexpr float kPi = 3.14159265358979323846f;
 
 //not using glm::reflect
 // mirror of an incident direction about a unit normal
@@ -40,6 +41,17 @@ bool refractDir(const glm::vec3 &d, const glm::vec3 &n, float eta, glm::vec3 &ou
 }
 
 // float color in [0, 1] -> 8 bit, clamping (tone mapping)
+glm::vec3 toneMapAndEncode(glm::vec3 c, const RayTracer::Config &config) {
+    if (config.enableToneMapping) {
+        c *= config.exposure;
+        c = c / (glm::vec3(1.f) + c);
+    }
+    c = glm::clamp(c, 0.f, 1.f);
+    // The existing renderer treats material and light values as display-linear;
+    // preserve that convention unless HDR tone mapping is explicitly enabled.
+    return c;
+}
+
 RGBA toRGBA(const glm::vec3 &c) {
     glm::vec3 clamped = glm::clamp(c, 0.f, 1.f);
     return RGBA{static_cast<std::uint8_t>(255 * clamped.r),
@@ -315,6 +327,10 @@ glm::vec3 phong(const RayTraceScene &scene, const SurfaceHit &hit, const glm::ve
         diffuseColor = (1.f - m.blend) * diffuseColor + m.blend * texel; // linear interpolation no mix func
     }
 
+    if (config.enableEnvironmentDiffuse && scene.hasEnvironment()) {
+        color += diffuseColor * scene.sampleEnvironmentIrradiance(N) / kPi;
+    }
+
     for (const SceneLightData &light : scene.getLights()) {
         glm::vec3 L;
         float attenuation = 1.f; // directional light, no attenuation
@@ -457,11 +473,11 @@ RayTracer::RayTracer(Config config) :
     m_config(config)
 {}
 
-void RayTracer::render(RGBA *imageData, const RayTraceScene &scene) {
+void RayTracer::render(RGBA *imageData, const RayTraceScene &scene, std::uint8_t *mask) {
     const int height = scene.height();
 
     if (!m_config.enableParallelism) {
-        renderRows(imageData, scene, 0, height); // single-threaded
+        renderRows(imageData, scene, 0, height, mask); // single-threaded
         return;
     }
 
@@ -475,7 +491,7 @@ void RayTracer::render(RGBA *imageData, const RayTraceScene &scene) {
         int rowEnd = std::min(height, rowBegin + rowsPerThread);
         if (rowBegin >= rowEnd) break; // fewer rows than threads
 
-        threads.emplace_back(&RayTracer::renderRows, this, imageData, std::cref(scene), rowBegin, rowEnd);
+        threads.emplace_back(&RayTracer::renderRows, this, imageData, std::cref(scene), rowBegin, rowEnd, mask);
     }
 
     for (std::thread &thread : threads) {
@@ -488,6 +504,9 @@ void RayTracer::render(RGBA *imageData, const RayTraceScene &scene) {
 glm::vec3 RayTracer::traceRay(const RayTraceScene &scene, const Ray &ray, int depth, Footprint footprint, std::mt19937 &rng) const {
     SurfaceHit hit;
     if (!scene.intersect(ray, hit)) {
+        if (m_config.enableEnvironmentBackground && scene.hasEnvironment()) {
+            return scene.sampleEnvironmentRadiance(ray.direction);
+        }
         return glm::vec3(0.f); // the ray escapes the scene so black background
     }
     if (m_config.onlyRenderNormals) {
@@ -567,7 +586,8 @@ glm::vec3 RayTracer::traceRay(const RayTraceScene &scene, const Ray &ray, int de
 // Renders the rows [rowBegin, rowEnd) of the image.
 // Each call writes only to its own rows and only reads the scene, so threads
 // working on different bands never touch the same memory.
-void RayTracer::renderRows(RGBA *imageData, const RayTraceScene &scene, int rowBegin, int rowEnd) const {
+void RayTracer::renderRows(RGBA *imageData, const RayTraceScene &scene, int rowBegin, int rowEnd,
+                           std::uint8_t *mask) const {
     const Camera &camera = scene.getCamera();
     const int width = scene.width();
     const int height = scene.height();
@@ -580,6 +600,9 @@ void RayTracer::renderRows(RGBA *imageData, const RayTraceScene &scene, int rowB
         }
     }
     const float invCount = 1.f / static_cast<float>(side * side);
+    const bool hdrPipeline = m_config.enableToneMapping ||
+                             m_config.enableEnvironmentBackground ||
+                             m_config.enableEnvironmentDiffuse;
 
     // With supersampling off there is exactly one sample and it must sit at the pixel center
     const SuperSamplerPattern pattern = m_config.enableSuperSample ? m_config.superSamplerPattern : SuperSamplerPattern::Grid; // off -> force grid
@@ -600,10 +623,20 @@ void RayTracer::renderRows(RGBA *imageData, const RayTraceScene &scene, int rowB
                     float u = (i + offset.x) / width;
                     float v = (j + offset.y) / height;
                     Ray ray = camera.generateRay(u, v);
-                    sum += glm::clamp(traceRay(scene, ray, 0, eyeFootprint, rng), 0.f, 1.f); // clamp each sample then average it
+                    const glm::vec3 sample = traceRay(scene, ray, 0, eyeFootprint, rng);
+                    sum += hdrPipeline ? sample : glm::clamp(sample, 0.f, 1.f);
+                    if (mask) {
+                        SurfaceHit visibilityHit;
+                        if (scene.intersect(ray, visibilityHit)) {
+                            mask[j * width + i] = static_cast<std::uint8_t>(
+                                std::min(255, static_cast<int>(mask[j * width + i]) + 255 / (side * side)));
+                        }
+                    }
                 }
             }
-            imageData[j * width + i] = toRGBA(sum * invCount); // avg
+            const glm::vec3 average = sum * invCount;
+            const glm::vec3 display = toneMapAndEncode(average, m_config);
+            imageData[j * width + i] = toRGBA(display);
         }
     }
 }
