@@ -31,9 +31,18 @@ def args():
     parser.add_argument("--scene-scale", type=float, default=1.0)
     parser.add_argument("--scene-translate", nargs=3, type=float, default=(0.0, 0.0, 0.0))
     parser.add_argument("--scene-rotate-y", type=float, default=0.0)
+    parser.add_argument("--samples-per-pixel", type=int, default=1)
+    parser.add_argument("--super-sample", action="store_true")
     parser.add_argument("--environment-hdr")
     parser.add_argument("--environment-rotation", type=float, default=0.0)
     parser.add_argument("--environment-intensity", type=float, default=1.0)
+    parser.add_argument("--fog-density", type=float, default=0.12)
+    parser.add_argument("--fog-density-freq", type=float, default=1.0)
+    parser.add_argument("--fog-g", type=float, default=0.35)
+    parser.add_argument("--fog-sigma-a", type=float, default=0.05)
+    parser.add_argument("--fog-sigma-s", type=float, default=0.8)
+    parser.add_argument("--fog-radius", type=float, default=8.0)
+    parser.add_argument("--fog-center", nargs=3, type=float, default=(0.0, 1.0, -4.0))
     return parser.parse_args()
 
 
@@ -80,14 +89,28 @@ def main():
         "[IO]", f"scene = {generated_scene}", f"output = {render_rgb}", f"mask = {render_mask}",
         "", "[Canvas]", f"width = {width}", f"height = {height}",
         "", "[Feature]", "shadows = false", "reflect = true", "refract = false",
-        "texture = false", "parallel = true", "super-sample = true", "acceleration = true",
+        "texture = true", "normal-mapping = true", "ambient-occlusion = true",
+        "reflection-ambient-occlusion = false", "mipmapping = true",
+        "texture-filter = trilinear", "ray-differentials = true",
+        "parallel = true", "super-sample = " + ("true" if options.super_sample else "false"),
+        "acceleration = true",
         "depthoffield = false", "ar-foreground = true", "calibrated-camera = true",
+        "volume = true",
         "environment-mapping = " + ("true" if environment else "false"),
         "environment-background = false", "environment-diffuse = " + ("true" if environment else "false"),
         "hdr-tone-mapping = true", "", "[Settings]", "maximum-recursive-depth = 4",
-        "samples-per-pixel = 4", f"camera-fx = {K[0, 0]}", f"camera-fy = {K[1, 1]}",
+        f"samples-per-pixel = {options.samples_per_pixel}", f"camera-fx = {K[0, 0]}", f"camera-fy = {K[1, 1]}",
         f"camera-cx = {K[0, 2]}", f"camera-cy = {K[1, 2]}",
         f"camera-world-matrix = {matrix}", "hdr-exposure = 1.0",
+        f"fog-density = {options.fog_density}",
+        f"fog-density-freq = {options.fog_density_freq}",
+        f"fog-g = {options.fog_g}",
+        f"fog-sigma-a = {options.fog_sigma_a}",
+        f"fog-sigma-s = {options.fog_sigma_s}",
+        f"fog-radius = {options.fog_radius}",
+        f"fog-center-x = {options.fog_center[0]}",
+        f"fog-center-y = {options.fog_center[1]}",
+        f"fog-center-z = {options.fog_center[2]}",
     ]
     if environment:
         lines += [f"environment-hdr-path = {Path(environment).resolve()}",
