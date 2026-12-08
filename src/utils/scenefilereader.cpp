@@ -804,7 +804,7 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
     QStringList requiredFields = {"type"};
     QStringList optionalFields = {
         "meshFile", "ambient", "diffuse", "specular", "reflective", "transparent", "shininess", "ior",
-        "blend", "textureFile", "textureU", "textureV", "bumpMapFile", "bumpMapU", "bumpMapV"};
+        "blend", "textureFile", "textureU", "textureV", "scrollU", "scrollV", "bumpMapFile", "bumpMapU", "bumpMapV"};
 
     QStringList allFields = requiredFields + optionalFields;
     for (auto field : prim.keys()) {
@@ -1008,6 +1008,9 @@ bool ScenefileReader::parsePrimitive(const QJsonObject &prim, SceneNode *node) {
         mat.textureMap.filename = (basepath / fileRelativePath).string();
         mat.textureMap.repeatU = prim.contains("textureU") && prim["textureU"].isDouble() ? prim["textureU"].toDouble() : 1;
         mat.textureMap.repeatV = prim.contains("textureV") && prim["textureV"].isDouble() ? prim["textureV"].toDouble() : 1;
+        // optional scrolling (animated) texture, in surface-widths per unit of time
+        mat.textureMap.scrollU = prim.contains("scrollU") && prim["scrollU"].isDouble() ? prim["scrollU"].toDouble() : 0;
+        mat.textureMap.scrollV = prim.contains("scrollV") && prim["scrollV"].isDouble() ? prim["scrollV"].toDouble() : 0;
         mat.textureMap.isUsed = true;
     }
 

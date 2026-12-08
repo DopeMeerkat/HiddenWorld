@@ -23,7 +23,7 @@ AABB computeWorldBounds(const glm::mat4 &ctm) {
 }
 } // namespace
 
-RayTraceScene::RayTraceScene(int width, int height, const RenderData &metaData, bool useAcceleration, bool loadTextures, bool buildMipmaps, const TerrainParams &terrain)
+RayTraceScene::RayTraceScene(int width, int height, const RenderData &metaData, bool useAcceleration, bool loadTextures, bool buildMipmaps, bool loadNormalMaps, const TerrainParams &terrain)
     : m_width(width),
     m_height(height),
     m_globalData(metaData.globalData),
@@ -33,6 +33,7 @@ RayTraceScene::RayTraceScene(int width, int height, const RenderData &metaData, 
 {
     std::map<std::string, std::shared_ptr<Image>> textureCache; // image file -> loaded image
     std::map<std::string, std::shared_ptr<MipPyramid>> mipCache; // image file -> its mip pyramid
+    std::map<std::string, std::shared_ptr<MipPyramid>> normalMipCache;
 
     for (const RenderShapeData &renderShape : metaData.shapes) {
         std::unique_ptr<Primitive> primitive = Primitive::create(renderShape.primitive.type);
@@ -70,6 +71,27 @@ RayTraceScene::RayTraceScene(int width, int height, const RenderData &metaData, 
                     pyramid = std::make_shared<MipPyramid> (buildMipPyramid(cached));
                 }
                 shape.mipmaps = pyramid;
+            }
+        }
+
+        if (loadNormalMaps && shape.data.material.bumpMap.isUsed) {
+            const std::string &file = shape.data.material.bumpMap.filename;
+            std::shared_ptr<Image> &cached = textureCache[file];
+            if (!cached) {
+                cached = std::shared_ptr<Image>(loadImageFromFile(file), [](Image *img) {
+                    if (img) {
+                        delete[] img->data;
+                        delete img;
+                    }
+                });
+            }
+            shape.normalMap = cached;
+            if (buildMipmaps && cached) {
+                std::shared_ptr<MipPyramid> &pyramid = normalMipCache[file];
+                if (!pyramid) {
+                    pyramid = std::make_shared<MipPyramid>(buildNormalMipPyramid(cached));
+                }
+                shape.normalMipmaps = pyramid;
             }
         }
 

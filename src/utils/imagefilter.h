@@ -12,3 +12,5 @@ Image *resizeImage(const Image &src, int newW, int newH);
 
 // Each mip level is downsampled from the ORIGINAL, not from the previous level.
 MipPyramid buildMipPyramid(const std::shared_ptr<Image> &original);
+
+MipPyramid buildNormalMipPyramid(const std::shared_ptr<Image> &original);

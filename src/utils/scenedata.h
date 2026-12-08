@@ -88,7 +88,7 @@ struct SceneCameraData {
 
 // Struct which contains data for texture mapping files
 struct SceneFileMap {
-    SceneFileMap() : isUsed(false) {}
+    SceneFileMap() : isUsed(false), scrollU(0.0f), scrollV(0.0f) {}
 
     bool isUsed;
     std::string filename;
@@ -96,11 +96,18 @@ struct SceneFileMap {
     float repeatU;
     float repeatV;
 
+    // Scrolling texture: how far the texture slides across the surface per unit
+    // of time (1.0 = once across the whole surface). 0 = a normal still texture.
+    float scrollU;
+    float scrollV;
+
     void clear()
     {
         isUsed = false;
         repeatU = 0.0f;
         repeatV = 0.0f;
+        scrollU = 0.0f;
+        scrollV = 0.0f;
         filename = std::string();
     }
 };

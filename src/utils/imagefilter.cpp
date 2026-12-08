@@ -109,3 +109,25 @@ MipPyramid buildMipPyramid(const std::shared_ptr<Image> &original) {
     }
     return pyramid;
 }
+
+MipPyramid buildNormalMipPyramid(const std::shared_ptr<Image> &original) {
+    MipPyramid pyramid = buildMipPyramid(original);
+
+    for (size_t level = 1; level < pyramid.size(); level++) {
+        Image &image = *pyramid[level];
+        for (int i = 0; i < image.width * image.height; i++) {
+            RGBA &pixel = image.data[i];
+            glm::vec3 normal = 2.f * glm::vec3(pixel.r, pixel.g, pixel.b) / 255.f - glm::vec3(1.f);
+            float length = glm::length(normal);
+            normal = length > 1e-8f ? normal / length : glm::vec3(0.f, 0.f, 1.f);
+
+            glm::vec3 color = 255.f * 0.5f * (normal + glm::vec3(1.f));
+            color = glm::clamp(color, 0.f, 255.f) + 0.5f;
+            pixel.r = static_cast<uint8_t>(color.r);
+            pixel.g = static_cast<uint8_t>(color.g);
+            pixel.b = static_cast<uint8_t>(color.b);
+        }
+    }
+
+    return pyramid;
+}
