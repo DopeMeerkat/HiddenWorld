@@ -31,12 +31,14 @@ add_executable(${PROJECT_NAME}
   src/camera/camera.cpp
   src/raytracer/raytracer.cpp
   src/raytracer/raytracescene.cpp
+  src/raytracer/environmentmap.cpp
   src/utils/scenefilereader.cpp
   src/utils/sceneparser.cpp
 
   src/camera/camera.h
   src/raytracer/raytracer.h
   src/raytracer/raytracescene.h
+  src/raytracer/environmentmap.h
   src/utils/rgba.h
   src/utils/mippalette.h
   src/utils/scenedata.h
@@ -70,7 +72,17 @@ add_executable(${PROJECT_NAME}
   src/terrain/terraingenerator.cpp
 
 
+ )
+
+enable_testing()
+add_executable(environmentmap_tests
+  tests/environmentmap_tests.cpp
+  src/raytracer/environmentmap.cpp
+  src/raytracer/environmentmap.h
 )
+target_include_directories(environmentmap_tests PRIVATE src .)
+add_test(NAME environmentmap_tests COMMAND environmentmap_tests)
+set_tests_properties(environmentmap_tests PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 
 # GLM: this creates its library and allows you to `#include "glm/..."`
 add_subdirectory(glm)

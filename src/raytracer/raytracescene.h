@@ -11,6 +11,7 @@
 #include "raytracer/bvh.h"
 #include "utils/imagereader.h"
 #include "utils/imagefilter.h"
+#include "raytracer/environmentmap.h"
 
 // Everything the renderer needs about one object in the scene, computed once at load time, not per ray
 struct SceneShape {
@@ -45,7 +46,12 @@ struct SurfaceHit {
 class RayTraceScene
 {
 public:
-    RayTraceScene(int width, int height, const RenderData &metaData, bool useAcceleration = false, bool loadTextures = false, bool buildMipmaps = false, bool loadNormalMaps = false, const TerrainParams &terrain = TerrainParams());
+    RayTraceScene(int width, int height, const RenderData &metaData,
+                  bool useAcceleration = false, bool loadTextures = false,
+                  bool buildMipmaps = false, bool loadNormalMaps = false,
+                  const EnvironmentMapConfig &environmentConfig = {},
+                  const CameraOverride &cameraOverride = {},
+                  const TerrainParams &terrain = TerrainParams());
 
     // The getter of the width of the scene
     const int& width() const;
@@ -61,6 +67,10 @@ public:
 
     // The getter of the camera of the scene (returned by const reference)
     const Camera& getCamera() const;
+
+    bool hasEnvironment() const;
+    glm::vec3 sampleEnvironmentRadiance(const glm::vec3 &direction) const;
+    glm::vec3 sampleEnvironmentIrradiance(const glm::vec3 &normal) const;
 
     // Finds the closest intersection of a world-space ray with the scene.
     bool intersect(const Ray &ray, SurfaceHit &closest) const;
@@ -83,6 +93,5 @@ private:
     std::vector<SceneShape> m_shapes;
     bool m_useAcceleration;
     BVH m_bvh;
+    std::unique_ptr<EnvironmentMap> m_environment;
 };
-
-

@@ -5,6 +5,7 @@
 #include "utils/ini_utils.h"
 #include "utils/rgba.h"
 #include "raytracer/ray.h"
+#include <cstdint>
 #include "raytracer/fog.h"
 #include "raytracer/terrain.h"
 
@@ -48,6 +49,11 @@ public:
         bool enableReflectionAO = false;
         int aoSamplesPerSide = 4;
         float time = 0.f; // animation time for scrolling textures (one frame = one value)
+        bool enableEnvironmentBackground = false;
+        bool enableEnvironmentDiffuse = false;
+        bool enableToneMapping = false;
+        float exposure = 1.f;
+        bool arForeground = false;
         bool enableVolume        = false;
         FogParams fog;
         TerrainParams terrain;
@@ -60,17 +66,17 @@ public:
     // The ray-tracer will render the scene and fill imageData in-place.
     // @param imageData The pointer to the imageData to be filled.
     // @param scene The scene to be rendered.
-    void render(RGBA *imageData, const RayTraceScene &scene);
+    void render(RGBA *imageData, const RayTraceScene &scene, std::uint8_t *mask = nullptr);
 
 
 private:
     const Config m_config;
 
     // Renders the rows [rowBegin, rowEnd) of the image.
-    void renderRows(RGBA *imageData, const RayTraceScene &scene, int rowBegin, int rowEnd) const;
+    void renderRows(RGBA *imageData, const RayTraceScene &scene, int rowBegin, int rowEnd,
+                    std::uint8_t *mask) const;
 
     // the color seen along a ray, recursive for reflections
     // depth = number of reflection bounces so far (0 for the camera's own ray).
     glm::vec3 traceRay(const RayTraceScene &scene, const Ray &ray, int depth, Footprint footprint, std::mt19937 &rng) const;
 };
-
